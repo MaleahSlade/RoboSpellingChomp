@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spelling Chomp</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --plat:#c9d1de; --plat-dk:#7d8cab; --ink:#101a30; --white:#fff;
+  --good:#0b7a32; --bad:#c2132f; --mag:#ff8a1f; --cyan:#19b8ff; --gold:#ffe45c;
+  --pix:'Pixelify Sans','Trebuchet MS',system-ui,sans-serif; --mono:'VT323','Courier New',monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{
+  margin:0; min-height:100vh; color:var(--ink); font-family:var(--pix);
+  background-color:#16213b; background-image:var(--jungle); background-size:120px 120px;
+}
+.window{
+  width:calc(100% - 24px); max-width:900px; margin:14px auto 40px; background:var(--plat);
+  border:3px solid #101a30; box-shadow:5px 5px 0 #04070f;
+}
+.titlebar{
+  height:26px; display:flex; align-items:center; gap:8px; padding:0 8px; border-bottom:2px solid #101a30;
+  background:repeating-linear-gradient(#f2f6fc 0 1px, #8392ad 1px 2px);
+}
+.titlebar .box{width:14px; height:14px; border:2px solid #000; background:#e6e6e6; flex:none}
+.titlebar .ttl{flex:1; text-align:center}
+.titlebar .ttl b{background:var(--plat); padding:1px 14px; font:700 17px var(--pix); border-radius:2px}
+.content{padding:18px}
+.vine{height:18px; background:var(--vine) repeat-x; background-color:#0f1b33; border-bottom:2px solid #101a30}
+.tag{text-align:center; font:700 15px var(--pix); letter-spacing:6px; color:#0a86b8; margin:2px 0 4px}
+.banner{display:flex; justify-content:center; gap:16px; margin:0 0 6px; font:700 44px/1 var(--pix)}
+.banner span{text-shadow:1px 1px 0 #0003,2px 2px 0 #0003,3px 3px 0 #0003,4px 4px 0 #0003}
+.banner .m{color:var(--mag)} .banner .c{color:var(--cyan)}
+.subtitle{text-align:center; margin:0 0 16px; font-size:17px}
+
+.mac-btn{
+  font:600 18px var(--pix); color:#101a30; background:#dbe2ee; border:2px solid #101a30; border-radius:9px;
+  padding:5px 18px; cursor:pointer; box-shadow:inset -3px -3px 0 #7d8cab, inset 3px 3px 0 #ffffff;
+}
+.mac-btn:active{background:#101a30; color:#fff; box-shadow:none}
+.mac-btn.def{outline:3px double #000; outline-offset:2px; border-radius:11px}
+.mac-btn.big{font-size:24px; padding:8px 30px}
+.mac-btn.small{font-size:15px; padding:3px 12px}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
+
+label.block{display:block; font:700 19px var(--pix); margin:0 0 6px}
+textarea{
+  width:100%; min-height:230px; resize:vertical; background:#eef2f9; color:#101a30; border:2px solid #101a30;
+  box-shadow:inset 2px 2px 0 #8d8d8d; padding:10px; font:24px/1.15 var(--mono);
+}
+.help{font-size:15px; line-height:1.45; margin:8px 0 0}
+code{background:#fff; border:1px solid #000; padding:0 5px; font:20px var(--mono)}
+.row{display:flex; gap:14px; flex-wrap:wrap; margin-top:16px}
+.opt{flex:1 1 280px; background:#d9e0ec; border:2px solid #101a30; padding:10px 14px; box-shadow:inset 2px 2px 0 #fff}
+.opt h3{margin:0 0 8px; font:700 18px var(--pix); text-decoration:underline}
+.opt label{display:flex; gap:8px; align-items:flex-start; margin:7px 0; cursor:pointer; line-height:1.25; font-size:16px}
+.opt small{display:block; color:#333; font-size:14px}
+select{background:#fff; color:#000; border:2px solid #000; padding:6px 8px; font:17px var(--pix); width:100%}
+.actions{display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:16px}
+.msg{color:var(--bad); font-weight:600; min-height:1.2em}
+#previewBox{margin-top:10px; background:#fff; border:2px solid #000; padding:8px 10px; font:21px/1.3 var(--mono)}
+
+/* ---------- game window ---------- */
+.rulebar{position:relative; background:#e1eaf7; border-bottom:3px solid #101a30; text-align:center; padding:8px 130px; min-height:62px;
+  display:flex; align-items:center; justify-content:center; gap:10px 14px; flex-wrap:wrap}
+.rulebar .rule{font:700 28px/1.1 var(--pix)}
+.rulebar .rule em{font-style:normal; color:var(--good)}
+.rulebar .left{font:20px var(--mono); color:#444}
+.rulebar .shown{font:700 30px var(--pix); color:var(--bad)}
+#pauseBtn{position:absolute; right:10px; top:50%; transform:translateY(-50%)}
+.stage{display:flex; gap:10px; padding:10px; align-items:stretch}
+.side{display:flex; align-items:stretch; flex:none}
+.side.left{gap:8px}
+.meter{width:22px; border:3px solid #000; background:#fff; position:relative; --p:0}
+.meter .fill{position:absolute; left:0; right:0; bottom:0; height:calc(var(--p) * 100%); background:#2a46e8; transition:height .25s}
+.vtext{display:flex; flex-direction:column; justify-content:space-around; align-items:center; width:64px; font:700 54px/1 var(--pix)}
+.vtext span{display:block; text-shadow:1px 1px 0 #0004,2px 2px 0 #0004,3px 3px 0 #0004,4px 4px 0 #0004,5px 5px 0 #0003}
+.vtext.m{color:var(--mag)} .vtext.c{color:var(--cyan)}
+.board{flex:1; min-width:0}
+.grid{
+  --sz:58px; position:relative; display:grid; gap:2px; background:#18233d; border:4px solid #18233d; box-shadow:0 0 0 3px #5a6f96; touch-action:manipulation;
+}
+.cell{
+  position:relative; height:var(--ch,96px); background:#eef2f9; display:flex; align-items:center; justify-content:center;
+  overflow:hidden; text-align:center; padding:0 4px; user-select:none; -webkit-user-select:none; cursor:pointer; line-height:1;
+}
+.cell .w{display:inline-block; white-space:nowrap; position:relative; z-index:6; pointer-events:none; font-family:var(--mono); color:#101a30; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.cell:hover{background:#dfe8f6}
+.cell.empty{cursor:default; background:#eef2f9}
+.cell.here{background:#c6ecff}
+.cell.safe{background:#ffe600}
+.cell.safe::before{content:''; position:absolute; inset:7px; border:3px dashed #000; pointer-events:none}
+.cell.safe::after{content:'SAFE'; position:absolute; left:0; right:0; bottom:9px; text-align:center; font:700 13px/1 var(--pix); letter-spacing:1px; pointer-events:none; z-index:7}
+.cell.safe.fading{animation:sblink .5s steps(1) infinite}
+@keyframes sblink{50%{background:#fff7a8}}
+.cell.good{animation:pop .3s}
+.cell.bad{animation:shake .3s}
+@keyframes pop{50%{background:#9be8ae}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* hyper boost, mines, special threat effects */
+.cell.boostcell{box-shadow:inset 0 0 0 4px #ff8a1f, inset 0 0 14px 4px #ffd93a; animation:bglow .7s steps(2) infinite}
+.cell.boostcell::before{width:30px; height:30px; left:5px; top:4px}
+@keyframes bglow{50%{box-shadow:inset 0 0 0 4px #19b8ff, inset 0 0 14px 4px #b9ecff}}
+.cell.mine::after{content:'💣'; position:absolute; right:4px; bottom:3px; font-size:22px; line-height:1; pointer-events:none; z-index:6; animation:mblink .5s steps(1) infinite}
+@keyframes mblink{50%{opacity:.35}}
+.cell.mine{box-shadow:inset 0 0 0 3px #e8312f}
+.boostbar{display:flex; align-items:center; justify-content:center; gap:8px; padding:4px 8px; background:#101a30; color:#ffd93a; font:700 18px var(--pix); letter-spacing:1px}
+.boostbar[hidden]{display:none}
+.boostbar .bbar{display:inline-block; width:120px; height:12px; background:#33425f; border:2px solid #ffd93a}
+.boostbar .bbar i{display:block; height:100%; width:100%; background:linear-gradient(90deg,#ff8a1f,#ffd93a)}
+.actor.player.boost .face{filter:drop-shadow(0 0 5px #ffd93a) drop-shadow(0 0 9px #ff8a1f)}
+.actor.player.boost::after{content:''; position:absolute; left:-6px; right:-6px; bottom:2px; height:6px; background:repeating-linear-gradient(90deg,#ffd93a 0 6px,transparent 6px 12px); opacity:.8}
+.actor.player.stunned .face{filter:grayscale(1) brightness(1.2); animation:stunshake .12s infinite}
+@keyframes stunshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.actor.enemy.warp .face{animation:warp .5s steps(2) 1}
+@keyframes warp{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:scale(1)}}
+.layer{position:absolute; left:0; top:0; width:0; height:0; z-index:5; pointer-events:none}
+.actor{position:absolute; left:0; top:0; width:var(--sz,58px); height:var(--sz,58px); transition:transform var(--dur,.2s) ease-in-out; will-change:transform}
+.actor .body{width:100%; height:100%}
+.actor.flip .body{transform:scaleX(-1)}
+.actor .face{display:block; width:100%; height:100%}
+.actor svg{width:100%; height:100%; display:block}
+.actor.player .face{animation:bob .5s infinite alternate steps(2)}
+.actor.enemy .face{animation:wob .35s infinite alternate steps(2)}
+.actor.player.blink .face{animation:blink .18s infinite}
+@keyframes bob{to{transform:translateY(-3px)}}
+@keyframes wob{to{transform:translateY(-2px) rotate(6deg)}}
+@keyframes blink{50%{opacity:.2}}
+.mouth{transform-origin:6px 8px; transform-box:view-box}
+.actor.player .face{position:relative}
+.actor.player .fr{position:absolute; left:0; top:0; width:100%; height:100%}
+.actor.player .f2,.actor.player .f3{display:none}
+.actor.player.run .f2{display:block; animation:fb .22s steps(1) infinite}
+.actor.player.run .f1{animation:fa .22s steps(1) infinite}
+@keyframes fa{0%{opacity:1}50%{opacity:0}}
+@keyframes fb{0%{opacity:0}50%{opacity:1}}
+.actor.player.chomp .f1,.actor.player.chomp .f2{display:none}
+.actor.player.chomp .f3{display:block; animation:none; opacity:1}
+.actor.player.chomp .body{animation:bite .26s}
+@keyframes bite{40%{transform:scale(1.3)}}
+.cell:not(.empty)::before{content:''; position:absolute; left:6px; top:5px; width:20px; height:20px; background:var(--nana) center/contain no-repeat; image-rendering:pixelated; pointer-events:none}
+@keyframes chomp{50%{transform:scaleY(.1)}}
+
+.msgbar{margin:0 10px; min-height:34px; padding:3px 8px; background:#eef2f9; border:2px solid #101a30; text-align:center; font:700 19px/1.3 var(--pix); display:flex; align-items:center; justify-content:center}
+.msgbar.good{color:var(--good)} .msgbar.bad{color:var(--bad)} .msgbar.info{color:#000}
+.statusbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 16px 4px; font:700 34px/1 var(--pix)}
+.statusbar .lives{display:flex; gap:10px}
+.pickers{margin:0 0 16px}
+.picker-title{margin:0 0 6px; font:700 19px var(--pix)}
+.picker{display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px}
+.picker.threats{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.pick{display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px 5px; background:#e7ecf6; border:2px solid #101a30; border-radius:8px; cursor:pointer; font:600 15px var(--pix); color:#101a30; box-shadow:inset -2px -2px 0 #7d8cab, inset 2px 2px 0 #fff}
+.pick:hover{background:#f3f6fb}
+.pick .pv{display:block; width:56px; height:56px}
+.pick .pv svg{width:100%; height:100%; display:block}
+.pick small{font:500 12px/1.2 var(--pix); text-align:center; color:#33425f}
+.pick.sel{background:#ffe9a8; outline:3px solid #ff8a1f; outline-offset:1px}
+.nl{display:block; font:600 14px var(--pix); color:#0a86b8; margin-top:4px}
+.life{width:38px; height:38px; display:block}
+.life svg{width:100%; height:100%; display:block}
+.life.lost{opacity:.18; filter:grayscale(1)}
+.keys{text-align:center; font-size:14px; padding:0 10px 10px}
+.dpad{display:none; margin:6px auto 12px; width:max-content; grid-template-columns:repeat(3,64px); grid-template-rows:repeat(3,54px); gap:8px; align-items:center; justify-items:center}
+.dpad .mac-btn{width:100%; height:100%; padding:0; font-size:22px}
+@media (pointer:coarse){ .dpad{display:grid} }
+
+/* ---------- dialog ---------- */
+#overlay{position:fixed; inset:0; background:#0007; display:flex; align-items:center; justify-content:center; padding:16px; z-index:50}
+.modal{background:var(--plat); border:3px solid #101a30; box-shadow:5px 5px 0 #04070f; padding:20px; width:100%; max-width:460px; text-align:center}
+.modal h2{margin:0 0 8px; font:700 30px var(--pix)}
+.modal .body{line-height:1.4; font-size:19px}
+.modal .practice{margin-top:10px; padding:8px; background:#fff; border:2px solid #000; font-size:18px}
+.modal .practice b{color:var(--bad)}
+.modal .btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px}
+
+[hidden]{display:none !important}
+.padhear{font-size:24px; min-width:56px}
+.dash{background:#0f1b33; color:#fff; padding:6px 10px 8px; border-bottom:3px solid #101a30}
+.dashhead{display:flex; justify-content:space-between; align-items:center; gap:8px; font:700 17px var(--pix); color:#ffd93a}
+.dashhead .mac-btn.small{font-size:14px; padding:2px 10px}
+.dashwords{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.dash.closed .dashwords{display:none}
+.dw{font:700 19px var(--mono); padding:2px 10px; background:#e1eaf7; color:#101a30; border:2px solid #fff; border-radius:6px}
+.dw.done{background:#2f9e5a; color:#fff; text-decoration:line-through; opacity:.85}
+.dw.done::before{content:'\2713 '}
+.powerbar{display:flex; justify-content:center; padding:6px 8px 0}
+#powerBtn{font:700 19px var(--pix); min-width:270px; padding:8px 16px}
+#powerBtn.ready{background:#ffe9a8; outline:3px solid #ff8a1f; outline-offset:1px}
+#powerBtn.cool{opacity:.65}
+.actor.enemy.frozen .face{animation:none; filter:hue-rotate(170deg) saturate(.6) brightness(1.35) drop-shadow(0 0 4px #bfeeff)}
+.actor.enemy.zapped .face{animation:zapout .3s forwards}
+@keyframes zapout{to{opacity:0; transform:scale(1.9) rotate(45deg)}}
+.actor.player.shield .face{filter:drop-shadow(0 0 5px #19b8ff) drop-shadow(0 0 10px #19b8ff)}
+.actor.player.nitro .face{filter:drop-shadow(0 0 5px #ff8a1f)}
+@media (pointer:coarse), (max-width:700px){
+  .rulebar{position:sticky; top:0; z-index:30; box-shadow:0 3px 0 #101a30}
+  #hearBtn{font-size:20px; padding:8px 18px}
+}
+@media (max-width:700px){
+  .banner{font-size:32px}
+  .rulebar{padding:8px 10px; justify-content:center; text-align:center}
+  .rulebar .rule{font-size:20px}
+  #pauseBtn{position:static; transform:none; padding:3px 14px; font-size:16px}
+  .stage{flex-direction:column; padding:8px}
+  .side.right{display:none}
+  .side.left{order:-1}
+  .vtext{display:none}
+  .meter{width:100%; height:16px}
+  .meter .fill{right:auto; top:0; height:auto; width:calc(var(--p) * 100%)}
+  .cell{--ch:62px}
+  .cell:not(.empty)::before{width:15px; height:15px; left:4px; top:3px}
+  .grid{--sz:44px}
+  .statusbar{font-size:26px}
+  .life{width:30px; height:30px}
+}
+@media (prefers-reduced-motion:reduce){ .actor .face{animation:none !important} }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar"><span class="box"></span><span class="ttl"><b>Robo Spelling Chomp</b></span><span class="box"></span></div>
+  <div class="vine"></div>
+
+  <!-- SETUP -->
+  <section id="setup" class="content">
+    <div class="tag">ROBOT EDITION</div>
+    <div class="banner" aria-label="Spelling Chomp"><span class="m">SPELLING</span><span class="c">CHOMP</span></div>
+    <p class="subtitle">Pick your robot, pick your threat, and eat the right words!</p>
+    <div class="pickers">
+      <h3 class="picker-title">Choose your robot</h3>
+      <div class="picker" id="heroPick" role="radiogroup" aria-label="Choose your robot"></div>
+      <h3 class="picker-title" style="margin-top:14px">Choose your threat</h3>
+      <div class="picker threats" id="threatPick" role="radiogroup" aria-label="Choose your threat"></div>
+    </div>
+
+    <label class="block" for="words">Word list <span id="wordCount" style="font-weight:400"></span></label>
+    <textarea id="words" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <p class="help">
+      One word per line, up to 20 words per list. The game deals the words out in turn, so every word gets used before any repeats. In the first two game types the game invents wrong spellings for you. To choose them yourself, add them after a colon:
+      <code>receive: recieve, receeve</code><br>
+      Add a sentence after a bar for “Hear the word”: <code>their | It is their house.</code><br>
+      For <b>Category rules</b>, group words under headings that start with #: <code># Words with ie</code> then the words below it.
+    </p>
+    <div class="actions" style="margin-top:10px">
+      <button class="mac-btn small" id="previewBtn" type="button">Preview</button>
+      <button class="mac-btn small" id="resetBtn" type="button">Sample words</button>
+    </div>
+    <div id="previewBox" hidden></div>
+
+    <div class="row">
+      <div class="opt">
+        <h3>Game type</h3>
+        <label><input type="radio" name="mode" value="spot" checked>
+          <span>Spot the spelling<small>Eat every word spelled correctly.</small></span></label>
+        <label><input type="radio" name="mode" value="hear">
+          <span>Hear the word<small>Listen, then eat the right spelling.</small></span></label>
+        <label><input type="radio" name="mode" value="cat">
+          <span>Category rules<small>Each level has a rule, like “Words with ie”. Eat every word that fits. Needs # headings.</small></span></label>
+      </div>
+      <div class="opt">
+        <h3>Options</h3>
+        <label for="mv" style="display:block; margin:0 0 4px">Movement</label>
+        <select id="mv">
+          <option value="step" selected>One box per press</option>
+          <option value="pac">Keeps moving (arcade style)</option>
+        </select>
+        <div style="height:10px"></div>
+        <label for="gl" style="display:block; margin:0 0 4px">Threats (the enemies)</label>
+        <select id="gl">
+          <option value="off">Off (calm practice)</option>
+          <option value="slow">Slow</option>
+          <option value="normal" selected>Normal</option>
+        </select>
+        <label><input type="checkbox" id="optSound" checked><span>Sound effects</span></label>
+        <label><input type="checkbox" id="optSpeak" checked><span>Say words out loud<small>Used by “Hear the word”.</small></span></label>
+        <label><input type="checkbox" id="optShow"><span>Also show the word he hears<small>Off makes it a real listening test.</small></span></label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="mac-btn big def" id="startBtn" type="button">Play!</button>
+      <span class="msg" id="setupMsg" role="status"></span>
+    </div>
+    <p class="help">Your list is saved in this browser on this device.</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" hidden>
+    <div class="rulebar">
+      <div id="rule" style="display:contents"></div>
+      <button class="mac-btn" id="pauseBtn" type="button">Time Out</button>
+    </div>
+    <div class="dash" id="dash">
+      <div class="dashhead"><b id="dashTitle">Words to find</b><button class="mac-btn small" id="dashBtn" type="button">Hide</button></div>
+      <div class="dashwords" id="dashWords"></div>
+    </div>
+    <div class="stage">
+      <aside class="side left">
+        <div class="meter" id="meter" aria-hidden="true"><div class="fill"></div></div>
+        <div class="vtext m" aria-hidden="true"><span>S</span><span>P</span><span>E</span><span>L</span><span>L</span></div>
+      </aside>
+      <div class="board"><div class="grid" id="grid" aria-label="Game board"></div></div>
+      <aside class="side right">
+        <div class="vtext c" aria-hidden="true"><span>C</span><span>H</span><span>O</span><span>M</span><span>P</span></div>
+      </aside>
+    </div>
+    <div class="msgbar" id="toast" role="status" aria-live="polite"></div>
+    <div class="boostbar" id="boostBar" hidden><span class="bolt">⚡</span> HYPER BOOST <span><b id="boostSec">10</b>s</span> <span class="bbar"><i id="boostFill"></i></span></div>
+    <div class="statusbar">
+      <span>Score: <span id="score">0</span><small id="nl" class="nl"></small><small id="bc" class="nl bc"></small></span>
+      <span class="lives" id="lives" aria-label="Lives"></span>
+      <span>Level: <span id="level">1</span></span>
+    </div>
+    <div class="powerbar"><button class="mac-btn" id="powerBtn" type="button"></button></div>
+    <div class="dpad" id="dpad">
+      <button class="mac-btn" data-d="up" style="grid-column:2;grid-row:1" aria-label="Up">▲</button>
+      <button class="mac-btn" data-d="left" style="grid-column:1;grid-row:2" aria-label="Left">◀</button>
+      <button class="mac-btn" id="munchBtn" style="grid-column:3;grid-row:2;font-size:15px" aria-label="Munch">MUNCH</button>
+      <button class="mac-btn" data-d="right" style="grid-column:2;grid-row:2" aria-label="Right">▶</button>
+      <button class="mac-btn" data-d="down" style="grid-column:2;grid-row:3" aria-label="Down">▼</button>
+      <button class="mac-btn padhear" id="padHear" type="button" style="grid-column:1;grid-row:3" aria-label="Hear the word" hidden>🔊</button>
+      <button class="mac-btn padhear" id="padSent" type="button" style="grid-column:1;grid-row:1;font-size:14px" aria-label="Hear it in a sentence" hidden>💬</button>
+    </div>
+    <div class="keys" id="keysHelp"></div>
+    <div class="keys"><button class="mac-btn small" id="menuBtn" type="button">Edit words</button></div>
+  </section>
+</div>
+
+<div id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="ovTitle"></h2>
+    <div class="body" id="ovBody"></div>
+    <div class="btns" id="ovBtns"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// <pure>
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function parseWords(text){
+  const seen=new Set(), out=[]; let cat='';
+  for(const raw of String(text).split(/\r?\n/)){
+    let line=raw.trim(); if(!line) continue;
+    if(line[0]==='#'){ cat=line.replace(/^#+\s*/,'').trim(); continue; }
+    let sentence=''; const bar=line.indexOf('|');
+    if(bar>=0){ sentence=line.slice(bar+1).trim(); line=line.slice(0,bar).trim(); }
+    let wrongs=[]; const col=line.indexOf(':');
+    if(col>=0){ wrongs=line.slice(col+1).split(/[,;]/).map(s=>s.trim()).filter(Boolean); line=line.slice(0,col).trim(); }
+    const word=line; if(!word) continue;
+    const key=word.toLowerCase(); if(seen.has(key)) continue; seen.add(key);
+    out.push({word, wrongs:wrongs.filter(w=>w.toLowerCase()!==key), sentence, cat});
+  }
+  return out;
+}
+
+function groupByCat(entries){
+  const m=new Map();
+  for(const e of entries){ if(!e.cat) continue; if(!m.has(e.cat)) m.set(e.cat,[]); m.get(e.cat).push(e); }
+  return m;
+}
+
+const SUBS=[['ie','ei'],['ei','ie'],['ph','f'],['f','ph'],['c','s'],['s','c'],['ck','k'],['k','ck'],['tion','shun'],
+  ['sion','shun'],['ough','uff'],['ould','ud'],['ght','t'],['kn','n'],['wr','r'],['wh','w'],['ee','ea'],['ea','ee'],
+  ['ai','ay'],['ay','ai'],['oa','ow'],['ow','oa'],['igh','ie'],['y','i'],['i','y'],['er','or'],['or','er'],['le','el'],
+  ['al','el'],['ous','us'],['ck','c'],['ou','u'],['oo','u'],['th','t'],['ch','sh'],['ss','s'],['s','ss'],['ll','l'],['mm','m'],['tt','t']];
+
+function genVariants(w){
+  const isL=ch=>/[a-z]/i.test(ch);
+  const t1=new Set(), t2=new Set(), t3=new Set();
+  const L=w.length;
+  for(let i=0;i<L;i++){
+    if(isL(w[i]) && w[i]!==w[i+1] && w[i]!==w[i-1]) t1.add(w.slice(0,i+1)+w[i]+w.slice(i+1));
+    if(L>3 && isL(w[i]) && (w[i]===w[i+1] || w[i]===w[i-1])) t1.add(w.slice(0,i)+w.slice(i+1));
+  }
+  for(const [a,b] of SUBS){
+    let idx=w.toLowerCase().indexOf(a);
+    while(idx>=0){ t1.add(w.slice(0,idx)+b+w.slice(idx+a.length)); idx=w.toLowerCase().indexOf(a,idx+1); }
+  }
+  for(let i=0;i<L-1;i++){
+    if(isL(w[i]) && isL(w[i+1]) && w[i]!==w[i+1]) t2.add(w.slice(0,i)+w[i+1]+w[i]+w.slice(i+2));
+  }
+  if(L>3) for(let i=0;i<L;i++) if(isL(w[i])) t2.add(w.slice(0,i)+w.slice(i+1));
+  const V='aeiou';
+  for(let i=0;i<L;i++){
+    if(V.includes(w[i].toLowerCase())) for(const v of V) if(v!==w[i].toLowerCase()) t3.add(w.slice(0,i)+v+w.slice(i+1));
+  }
+  const seen=new Set([w.toLowerCase()]), out=[];
+  for(const tier of [t1,t2,t3]){
+    for(const x of shuffle([...tier])){
+      const k=x.toLowerCase();
+      if(x.length<2 || seen.has(k)) continue;
+      seen.add(k); out.push(x);
+    }
+  }
+  return out;
+}
+
+function buildVariants(entry){
+  const out=[], seen=new Set([entry.word.toLowerCase()]);
+  for(const x of [...entry.wrongs, ...genVariants(entry.word)]){
+    const k=x.toLowerCase(); if(seen.has(k)) continue; seen.add(k); out.push(x);
+  }
+  return out;
+}
+
+function pickWrongs(entries, needed, allSet){
+  const lists=entries.map(e=>({e, v:e._v, i:0}));
+  const used=new Set(), out=[];
+  let progress=true;
+  while(out.length<needed && progress){
+    progress=false;
+    for(const L of shuffle(lists)){
+      while(L.i<L.v.length){
+        const t=L.v[L.i++], k=t.toLowerCase();
+        if(used.has(k) || allSet.has(k)) continue;
+        used.add(k); out.push({text:t, ok:false, of:L.e.word}); progress=true; break;
+      }
+      if(out.length>=needed) break;
+    }
+  }
+  return out;
+}
+
+// pixel art -> crisp SVG. R/T characters form the mouth, which animates when munching.
+function pix(rows,pal){
+  let body='', mouth='';
+  rows.forEach((row,y)=>{
+    for(let x=0;x<row.length;x++){
+      const ch=row[x]; if(ch==='.') continue;
+      const r='<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03" fill="'+pal[ch]+'"/>';
+      if(pal.mouth && pal.mouth.includes(ch)) mouth+=r; else body+=r;
+    }
+  });
+  return '<svg viewBox="0 0 '+rows[0].length+' '+rows.length+'" shape-rendering="crispEdges" aria-hidden="true">'+body+'<g class="mouth">'+mouth+'</g></svg>';
+}
+// </pure>
+
+/* ---------- sprites (original designs) ---------- */
+const ROBOT_BASE={O:'#14182b',W:'#ffffff',G:'#9aa4b5',K:'#0a0a0a',M:'#23232e',R:'#d6314f'};
+const HEADS=[[".......OC.......", ".....OOOOOO.....", "....OAAAAAAO....", "....OVVAAVVO....", "....OAAAAAAO....", "....OMMMMMMO...."], ["....OO....OO....", "....OBOOOOBO....", "...OAAAAAAAAO...", "...OAVVVVVVAO...", "...OAAAAAAAAO...", "...OAMMMMMMAO..."], [".....OOOOOO.....", "...OOAAAAAAOO...", "..OCOAAAAAAOCO..", "..OCOVAAAAVOCO..", "...OOAAAAAAOO...", "....OOMMMMMMOO.."], [".....OOOOOO.....", "....OAAAAAAO....", "...OAAOOOOAAO...", "...OAAOVVOAAO...", "...OAAOOOOAAO...", "....OAMMMMAO...."], [".......OO.......", "......OCCO......", "....OOAAAAOO....", "....OAVAAVAO....", "....OAAAAAAO....", "....OAMMMMAO...."]];
+const TORSOS=[["..OOBBBBBBBBOO..", ".OBBOAACCAAOBBO.", ".OBBOAACCAAOBBO.", ".OOOOAAAAAAOOOO.", "...OOGGGGGGOO..."], [".OOBBBBBBBBBBOO.", "OBBBOAACCAAOBBBO", "OBBBOAACCAAOBBBO", "OOOO.OAAAAO.OOOO", "....OOGGGGOO...."], ["...OOBBBBBBOO...", "..OBOAACCAAOBO..", "..OBOAAGGAAOBO..", "..OOOAAAAAAOOO..", "....OOGGGGOO...."]];
+const LEGS=[[["....OAAOOAAO....", "....OBBOOBBO....", "....OBBOOBBO....", "...OBBBO.OBBBO..", "...OOOOO.OOOOO.."], ["....OAAOOAAO....", "...OBBO..OBBO...", "...OBBO..OBBO...", "..OBBBO..OBBBO..", "..OOOOO..OOOOO.."]], [["....OGGOOGGO....", "....OAAOOAAO....", "...OAAAO.OAAAO..", "..OBBBBO.OBBBBO.", "..OOOOOO.OOOOOO."], ["....OGGOOGGO....", "...OAAO..OAAO...", "..OAAAO..OAAAO..", ".OBBBBO..OBBBBO.", ".OOOOOO..OOOOOO."]]];
+const HERO_DEFS=[{"name": "Turbo", "head": 0, "torso": 0, "legs": 0, "A": "#1fb8b0", "B": "#ff8a1f", "C": "#ffe14d", "V": "#fff59d"}, {"name": "Gizmo", "head": 2, "torso": 2, "legs": 0, "A": "#8be04a", "B": "#3b3f4a", "C": "#ff4fa3", "V": "#ffffff"}, {"name": "Nova", "head": 1, "torso": 1, "legs": 1, "A": "#8a4fd6", "B": "#f2c230", "C": "#ffffff", "V": "#7df9ff"}, {"name": "Blaze", "head": 4, "torso": 0, "legs": 1, "A": "#d9dde6", "B": "#d6314f", "C": "#ffb000", "V": "#ffeb3b"}, {"name": "Rocket", "head": 3, "torso": 1, "legs": 0, "A": "#ff7a1a", "B": "#f4f4f4", "C": "#1f6feb", "V": "#7df9ff"}, {"name": "Pixel", "head": 2, "torso": 0, "legs": 0, "A": "#ff6fb5", "B": "#2ad4ff", "C": "#ffffff", "V": "#1b1b4b"}, {"name": "Clank", "head": 1, "torso": 2, "legs": 1, "A": "#7d8a99", "B": "#b0623a", "C": "#7ee081", "V": "#ffeb3b"}, {"name": "Titan", "head": 3, "torso": 1, "legs": 1, "A": "#243b8f", "B": "#f2c230", "C": "#ff4d4d", "V": "#7df9ff"}, {"name": "Zap", "head": 4, "torso": 2, "legs": 0, "A": "#27d3ff", "B": "#e83e8c", "C": "#fff176", "V": "#ffffff"}, {"name": "Rusty", "head": 0, "torso": 1, "legs": 1, "A": "#c46a3a", "B": "#2f9e9a", "C": "#ffd54f", "V": "#e8ffe8"}];
+function heroFrames(h){
+  const pal=Object.assign({},ROBOT_BASE,{A:h.A,B:h.B,C:h.C,V:h.V});
+  const head=HEADS[h.head], torso=TORSOS[h.torso], legs=LEGS[h.legs];
+  const bite=head.map(r=>{ let k=0; return r.replace(/M/g,()=>(k++%2===0?'W':'R')); });   // mouth slot opens when eating
+  return [pix(head.concat(torso,legs[0]),pal), pix(head.concat(torso,legs[1]),pal), pix(bite.concat(torso,legs[0]),pal)];
+}
+const POWERS={
+  Turbo:{id:'nitro',icon:'🔥',name:'Nitro',blurb:'4 seconds of extra speed'},
+  Gizmo:{id:'freeze',icon:'❄️',name:'Freeze',blurb:'Freezes every threat for 5 seconds'},
+  Nova:{id:'shield',icon:'🛡️',name:'Shield',blurb:'Invincible for 5 seconds'},
+  Blaze:{id:'blast',icon:'💥',name:'Blast',blurb:'Destroys threats near you'},
+  Rocket:{id:'jump',icon:'🦘',name:'Rocket Jump',blurb:'Leap 2 squares ahead'},
+  Pixel:{id:'popsafe',icon:'🟨',name:'Pop-up Safe',blurb:'Makes 3 safe squares at once'},
+  Clank:{id:'armor',icon:'🔩',name:'Armor',blurb:'Blocks the first hit each level'},
+  Titan:{id:'slow',icon:'🐌',name:'Slow-mo',blurb:'Slows all threats for 8 seconds'},
+  Zap:{id:'double',icon:'✖️2',name:'Double Points',blurb:'2x points for 10 seconds'},
+  Rusty:{id:'repair',icon:'🔧',name:'Repair',blurb:'+1 life, once per level'}
+};
+const HEROES=HERO_DEFS.map(h=>({name:h.name, frames:heroFrames(h), power:POWERS[h.name]}));
+function sym(content,top,pal){          // build a left-right symmetric 16x16 sprite from its left half
+  const rows=[]; for(let i=0;i<top;i++) rows.push('........');
+  content.forEach(r=>rows.push(r)); while(rows.length<16) rows.push('........');
+  return pix(rows.map(r=>r+r.split('').reverse().join('')),pal);
+}
+const THREAT_DEFS=[{"name": "Mech Tiger", "blurb": "Balanced hunter", "chase": 0.55, "speed": 1.0, "extra": 0, "near": false, "top": 1, "pal": {"O": "#f28c1c", "D": "#2a1a0a", "W": "#ffffff", "K": "#111111", "Y": "#ffe14d", "P": "#f58a9b", "R": "#7a1f2e", "G": "#9aa4b5"}, "rows": ["..DD....", ".DOOD.DD", ".DOOODOO", "DOOOOOOD", "DODYKOOO", "DOOOOOOO", "DODOOWWP", ".DOOWWWW", ".DGWWWWW", "..DWRRRR", "..DWWRRR", "...DWRRR", "....DRWR", ".....DDD"], "ability": ""}, {"name": "Sky Drone", "blurb": "Fast flyer, wanders a lot", "chase": 0.4, "speed": 0.72, "extra": 0, "near": false, "top": 3, "pal": {"D": "#0f1424", "B": "#3b4a73", "L": "#8fa6dc", "R": "#ff3b3b", "Y": "#ffcf3f"}, "rows": ["DD......", "DLD.....", "DLLD..DD", ".DLLDDBB", "..DLLDBR", "...DLLBB", "....DDBB", ".....DBY", "......DY"], "ability": ""}, {"name": "Scrap Crab", "blurb": "Slow, but there is an extra one", "chase": 0.25, "speed": 1.25, "extra": 1, "near": false, "top": 2, "pal": {"D": "#3a0d0d", "S": "#e8512f", "H": "#ff9a76", "W": "#ffffff", "K": "#111111", "C": "#ffd23f"}, "rows": ["....DWK.", "DCCD.DSD", "DCDDDSSS", ".DDSSSSH", "..DSSSHH", ".DSSSSSS", "DSSDDDSS", "DSSSKKKS", ".DSSSSSS", "..DDSDDD", ".DD.DD..", "DD..DD.."], "ability": ""}, {"name": "Web Crawler", "blurb": "Ambusher: hunts only when close", "chase": 0.5, "speed": 0.9, "extra": 0, "near": true, "top": 3, "pal": {"D": "#150d2b", "P": "#7c4dff", "H": "#b9a6ff", "E": "#ff3b3b", "L": "#5b3fd0"}, "rows": ["D.......", ".D...DDD", "..D.DPPP", "...DPPHH", "D.DPEEPP", ".DDPPPPP", "..DPPPPP", ".DDLPPPP", "D..DDPPP", "...DDDPP"], "ability": ""}, {"name": "Tread Turret", "blurb": "Slow but never gives up", "chase": 0.9, "speed": 1.5, "extra": 0, "near": false, "top": 1, "pal": {"D": "#10131c", "G": "#8d99ae", "B": "#4a5568", "Y": "#ffe14d", "R": "#d6314f", "T": "#2b2f3a"}, "rows": [".......D", "......DR", "....DDDG", "...DGGGG", "..DGGDDD", "..DGGDYY", "..DGGDDD", "...DGGGG", "DDDDDDDG", "DTTDBBBB", "DTTDBBGG", "DTTDBBBB", "DTTDDDDD", "DDDD...."], "ability": ""}, {"name": "Glitch Ghost", "blurb": "Teleports around the board", "chase": 0.45, "speed": 1.1, "extra": 0, "near": false, "ability": "teleport", "top": 2, "pal": {"D": "#1a1a3a", "G": "#b8c4ff", "H": "#eef1ff", "K": "#111111", "W": "#ffffff", "P": "#7c8cff"}, "rows": ["....DDDD", "..DDGGGG", ".DGGGGHH", ".DGGGGGG", "DGGWWGGG", "DGGWKGGG", "DGGGGGGG", "DGGGGDDD", "DGGGGGGG", "DGGGGGGG", "DGGDGGDG", "D.DD.DD."]}, {"name": "Jet Hornet", "blurb": "Dashes two squares at a time", "chase": 0.5, "speed": 1.3, "extra": 0, "near": false, "ability": "dash", "top": 2, "pal": {"D": "#2b1b00", "Y": "#ffd23f", "B": "#1b1b1b", "L": "#bfe6ff", "R": "#ff3b3b"}, "rows": ["......D.", "....DDYY", "...DYYYY", "...DYRYY", "DLLLDBBB", "DLLLDYYY", "DLLDDBBB", ".DDD.DYY", ".....DBB", ".....DYY", "......DB", "......DD"]}, {"name": "Mine Layer", "blurb": "Drops mines. Do not step on them!", "chase": 0.3, "speed": 1.1, "extra": 0, "near": false, "ability": "mines", "top": 1, "pal": {"D": "#1a1a1a", "B": "#55607a", "S": "#9aa6c2", "R": "#e8312f", "Y": "#ffd23f"}, "rows": [".......D", ".......D", "..D.DDBB", "...DBBBS", "..DBBBSS", ".DBBBSSS", ".DBBDDDD", "DDBDRRRR", ".DBDRRYY", ".DBBDDDD", "..DBBBSS", "...DBBBB", "..D.DDDD", ".......D"]}, {"name": "Splitter Bot", "blurb": "Splits into more of itself", "chase": 0.5, "speed": 1.3, "extra": 0, "near": false, "ability": "split", "top": 2, "pal": {"D": "#0b2a2a", "T": "#2fd6b4", "L": "#8ff5de", "K": "#111111", "W": "#ffffff", "S": "#0b6b5c"}, "rows": ["..DDDDDD", ".DTTTTTT", "DTLLTTTT", "DTLTTTTT", "DTTWKTTS", "DTTTTTTS", "DTTTTTTS", "DTTTDDDS", "DTTTTTTS", "DTTTTTTS", ".DDTTDDD", "..DD..DD"]}, {"name": "Volt Hound", "blurb": "Fast chaser. Its bite stuns you", "chase": 0.75, "speed": 1.2, "extra": 0, "near": false, "ability": "stun", "top": 1, "pal": {"D": "#1b1b2f", "G": "#7f8ba8", "H": "#bcc6dc", "Y": "#ffe14d", "K": "#111111", "W": "#ffffff", "R": "#e83e5c"}, "rows": ["DD......", "DGD.DDDD", "DGGDGGGG", "DGGGGHHH", "DGGWWGGG", "DGGWKGGG", ".DGGGGGG", ".DGGGGDD", ".DGGGDRR", "..DGGGDD", "..DGGYYY", "..DDYYDD", "...DDDDD"]}];
+const THREATS=THREAT_DEFS.map(t=>({name:t.name, blurb:t.blurb, chase:t.chase, speed:t.speed, extra:t.extra, near:t.near, ability:t.ability||'', svg:sym(t.rows,t.top,t.pal)}));
+
+/* energy bolt: the little pickup shown on every word, and the page patterns */
+const BOLT_SVG=pix([
+  '.......DD...','......DYYD..','.....DYYD...','....DYYD....','...DYYYYYD..','...DDDYYD...',
+  '.....DYD....','.....DYD....','....DYD.....','....DD......','............','............'
+],{D:'#7a4a00',Y:'#ffd93a'});
+try{
+  const X='<svg xmlns="http://www.w3.org/2000/svg" ';
+  const circuit=X+'width="120" height="120"><g fill="none" stroke="#243764" stroke-width="2"><path d="M0 30 H40 L55 45 H120"/><path d="M0 90 H30 L45 75 H80 L95 90 H120"/><path d="M60 0 V25 L75 40 V70"/><path d="M100 120 V100 L85 85"/></g><g fill="#2f4f8f"><circle cx="40" cy="30" r="4"/><circle cx="80" cy="75" r="4"/><circle cx="75" cy="40" r="3"/><circle cx="30" cy="90" r="3"/></g></svg>';
+  const strip=X+'width="48" height="18" viewBox="0 0 48 18"><path d="M0 9 H12 L18 3 H30 L36 9 H48" fill="none" stroke="#19b8ff" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="#ff8a1f"/><circle cx="36" cy="9" r="2.5" fill="#ff8a1f"/></svg>';
+  const st=document.documentElement.style;
+  st.setProperty('--jungle','url("data:image/svg+xml,'+encodeURIComponent(circuit)+'")');
+  st.setProperty('--vine','url("data:image/svg+xml,'+encodeURIComponent(strip)+'")');
+  st.setProperty('--nana','url("data:image/svg+xml,'+encodeURIComponent(BOLT_SVG.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")');
+}catch(e){}
+
+/* ---------- state ---------- */
+const $=s=>document.querySelector(s);
+const STORE='spellingChompV1';
+const SAMPLE=`# Words with ie
+friend
+believe
+piece
+field
+# Words with ei
+receive
+neighbor
+weigh
+ceiling
+# Tricky words
+because
+people
+said
+their | It is their house.`;
+
+const S={
+  entries:[], catMap:new Map(), safe:new Map(), safeCool:3, safeTimer:null, held:[], holdTimer:null, travel:null, tTimer:null, lastTap:{i:-1,t:0}, lastCat:'', mode:'spot', move:'step', lastStep:0, dir:null, next:null, faceLeft:false,
+  pEl:null, layer:null, ptimer:null, gl:'normal', sound:true, speak:true, showWord:false,
+  nitroLeft:0, shieldLeft:0, freezeLeft:0, slowLeft:0, slowFlip:false, x2Left:0, powerCd:0, armor:true, respawnQ:[], lastDir:[0,1], fxTimer:null, boostCount:0, boostPending:false, boostLeft:0, boostTimer:null, mines:new Map(), stun:false, dash:true, dashItems:[], dashSig:'', decks:{}, lastDraw:{}, hero:0, threat:0, level:1, score:0, lives:3, nextLife:250, streak:0, hi:0,
+  cols:6, rows:5, grid:[], pr:0, pc:0, enemies:[], cool:3,
+  missed:{}, running:false, paused:false, locked:false, invuln:false,
+  remaining:0, total:1, round:null, timer:null, cells:[], livesShown:-1
+};
+
+function store(){ try{ const raw=localStorage.getItem(STORE); return raw?JSON.parse(raw):{}; }catch(e){ return {}; } }
+function save(extra){
+  try{
+    localStorage.setItem(STORE, JSON.stringify(Object.assign({
+      text:$('#words').value, mode:S.mode, move:S.move, gl:S.gl, sound:S.sound, speak:S.speak, showWord:S.showWord, hi:S.hi, dash:S.dash, hero:S.hero, threat:S.threat
+    }, extra||{})));
+  }catch(e){}
+}
+
+/* ---------- audio ---------- */
+let ac=null;
+function tone(f,d,type,v,when){
+  if(!S.sound) return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+(when||0);
+    o.type=type||'square'; o.frequency.value=f; o.connect(g); g.connect(ac.destination);
+    const vol=v||.06; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.start(t); o.stop(t+d+.03);
+  }catch(e){}
+}
+const sfx={
+  start(){ [392,523,659,784].forEach((f,i)=>tone(f,.12,'square',.05,i*.09)); },
+  good(){ tone(660,.1); tone(880,.14,'square',.06,.09); },
+  bad(){ tone(150,.3,'sawtooth',.08); },
+  hit(){ tone(240,.15,'sawtooth',.08); tone(110,.3,'sawtooth',.08,.12); },
+  life(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,.13,'square',.06,i*.08)); },
+  win(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.14,'square',.06,i*.1)); },
+  over(){ [392,330,262,196].forEach((f,i)=>tone(f,.22,'triangle',.08,i*.18)); }
+};
+
+const speechOK = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+let voice=null;
+function pickVoice(){
+  if(!speechOK) return;
+  try{
+    const vs=speechSynthesis.getVoices();
+    voice = vs.find(v=>/en[-_]US/i.test(v.lang) && /samantha|google|zira|female/i.test(v.name))
+         || vs.find(v=>/en[-_]US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+  }catch(e){}
+}
+if(speechOK){ pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged', pickVoice); }catch(e){} }
+function say(text){
+  if(!S.speak || !speechOK) return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.rate=.8; u.lang='en-US'; if(voice) u.voice=voice;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- UI helpers ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let toastT=null;
+function toast(msg,kind,ms){
+  const t=$('#toast'); t.textContent=msg; t.className='msgbar '+(kind||'info');
+  clearTimeout(toastT); toastT=setTimeout(()=>{ t.textContent=''; }, ms||2800);
+}
+function showOverlay(title, bodyHTML, buttons){
+  $('#ovTitle').textContent=title; $('#ovBody').innerHTML=bodyHTML;
+  const b=$('#ovBtns'); b.innerHTML='';
+  for(const x of buttons){
+    const el=document.createElement('button'); el.type='button';
+    el.className='mac-btn '+(x.cls||''); el.textContent=x.label; el.addEventListener('click',x.fn); b.appendChild(el);
+  }
+  $('#overlay').hidden=false;
+  const first=b.querySelector('button'); if(first) first.focus();
+}
+function hideOverlay(){ $('#overlay').hidden=true; }
+function updateCount(){
+  const n=parseWords($('#words').value).length, el=$('#wordCount');
+  el.textContent = !n ? '' : n>MAX_WORDS ? `(${n} words. Only the first ${MAX_WORDS} are used)` : `(${n} of ${MAX_WORDS} words)`;
+  el.style.color = n>MAX_WORDS ? '#c0182f' : '';
+  el.style.fontWeight = n>MAX_WORDS ? '700' : '400';
+}
+
+/* ---------- setup screen ---------- */
+function loadSettings(){
+  const st=store();
+  $('#words').value = (typeof st.text==='string' && st.text.trim()) ? st.text : SAMPLE;
+  if(st.mode) { const r=document.querySelector(`input[name=mode][value=${st.mode}]`); if(r) r.checked=true; }
+  if(st.gl) $('#gl').value=st.gl;
+  if(st.move) $('#mv').value=st.move;
+  if(typeof st.sound==='boolean') $('#optSound').checked=st.sound;
+  if(typeof st.speak==='boolean') $('#optSpeak').checked=st.speak;
+  if(typeof st.showWord==='boolean') $('#optShow').checked=st.showWord;
+  S.hi = st.hi||0;
+  if(typeof st.dash==='boolean') S.dash=st.dash;
+  if(Number.isInteger(st.hero) && st.hero>=0 && st.hero<HEROES.length) S.hero=st.hero;
+  if(Number.isInteger(st.threat) && st.threat>=0 && st.threat<THREATS.length) S.threat=st.threat;
+  buildPickers();
+  updateCount();
+}
+function buildPickers(){
+  const make=(el,list,cur,pick,withBlurb)=>{
+    el.innerHTML='';
+    list.forEach((it,i)=>{
+      const b=document.createElement('button'); b.type='button';
+      b.className='pick'+(i===cur?' sel':''); b.setAttribute('role','radio'); b.setAttribute('aria-checked',String(i===cur));
+      b.innerHTML='<span class="pv">'+(it.frames?it.frames[0]:it.svg)+'</span><span>'+esc(it.name)+'</span>'+(withBlurb?'<small>'+esc(it.blurb||(it.power?it.power.name+': '+it.power.blurb:''))+'</small>':'');
+      b.addEventListener('click',()=>{ pick(i); buildPickers(); save(); });
+      el.appendChild(b);
+    });
+  };
+  make($('#heroPick'),HEROES,S.hero,i=>{S.hero=i;},true);
+  make($('#threatPick'),THREATS,S.threat,i=>{S.threat=i;},true);
+}
+function readSettings(){
+  S.mode=document.querySelector('input[name=mode]:checked').value;
+  S.move=$('#mv').value; S.gl=$('#gl').value; S.sound=$('#optSound').checked; S.speak=$('#optSpeak').checked; S.showWord=$('#optShow').checked;
+}
+$('#words').addEventListener('input', updateCount);
+$('#resetBtn').addEventListener('click',()=>{ $('#words').value=SAMPLE; updateCount(); $('#previewBox').hidden=true; });
+$('#previewBtn').addEventListener('click',()=>{
+  const entries=parseWords($('#words').value), box=$('#previewBox');
+  if(!entries.length){ box.hidden=false; box.textContent='Add some words first.'; return; }
+  const cats=groupByCat(entries);
+  let html='';
+  if(cats.size){
+    html+='<div><b>Categories</b></div>'+[...cats].map(([k,v])=>`<div>${esc(k)}: ${esc(v.map(e=>e.word).join(', '))}</div>`).join('')+'<hr>';
+  }
+  html+='<div><b>Wrong spellings the game will use</b></div>'+entries.map(e=>{
+    const v=buildVariants(e).slice(0,6);
+    return `<div>${esc(e.word)} → ${v.length?esc(v.join(', ')):'<i>(none could be made; add some after a colon)</i>'}</div>`;
+  }).join('');
+  box.innerHTML=html; box.hidden=false;
+});
+$('#startBtn').addEventListener('click',()=>startGame());
+$('#menuBtn').addEventListener('click',()=>{ if(S.running) pause(true,'menu'); else backToSetup(); });
+
+/* ---------- game flow ---------- */
+function startGame(entriesOverride){
+  readSettings();
+  const allEntries = entriesOverride || parseWords($('#words').value);
+  const entries = allEntries.slice(0,MAX_WORDS);
+  if(!entries.length){ $('#setupMsg').textContent='Add at least one word first.'; return; }
+  S.catMap=groupByCat(entries);
+  if(S.mode==='cat' && S.catMap.size<2){
+    if(entriesOverride){ S.mode='spot'; }
+    else{ $('#setupMsg').textContent='Category rules needs at least two # headings, each with words under it.'; return; }
+  }
+  $('#setupMsg').textContent='';
+  save();
+  entries.forEach(e=>{ e._v=buildVariants(e); });
+  if(S.mode==='hear' && (!speechOK || !S.speak)){ S.showWord=true; }
+  if(allEntries.length>MAX_WORDS) setTimeout(()=>toast(`Only the first ${MAX_WORDS} words are used (you have ${allEntries.length}).`,'info',5000),600);
+  S.entries=entries; S.level=1; S.score=0; S.lives=3; S.nextLife=250; S.streak=0; endBoost(true); resetFx(); clearInterval(S.fxTimer); S.fxTimer=setInterval(fxTick,100); S.boostCount=0; S.boostPending=false; S.mines=new Map(); S.stun=false; S.missed={}; S.decks={}; S.lastDraw={}; S.lastCat=''; S.livesShown=-1;
+  S.cols = window.innerWidth<700 ? 4 : 6; S.rows = S.cols===4 ? 7 : 5;
+  S.running=true; S.paused=false; S.locked=false;
+  hideOverlay();
+  $('#setup').hidden=true; $('#game').hidden=false;
+  $('#keysHelp').textContent = S.move==='pac'
+    ? 'Steer: arrow keys or WASD (keeps going) · Space or Enter: stop and munch · Power: Q · Click a square: move one box toward it · Double-click: eat · Yellow squares are safe from threats · Time Out: P'
+    : 'Move one box: arrow keys or WASD · Click a square: move one box toward it · Double-click: eat · Munch: Space or Enter · Power: Q or the power button · Yellow squares are safe from threats · Time Out: P';
+  buildPrompt();
+  newLevel();
+  sfx.start();
+  window.scrollTo(0,0);
+  if(S.move==='pac') toast('Press an arrow to start moving. Space stops and munches!','info',5000);
+  else if(S.gl!=='off') toast('Stand on a yellow square to be safe from threats!','info',5000);
+  if(S.mode==='hear' && !speechOK) toast('This browser cannot speak, so the word will be shown instead.','info',5000);
+}
+
+const MAX_LIVES=5;
+function checkBonus(){      // a new life every 250 points (up to 5 lives)
+  let got=false;
+  while(S.score>=S.nextLife){ S.nextLife+=250; if(S.lives<MAX_LIVES){ S.lives++; got=true; } }
+  if(got){ sfx.life(); toast('★ Bonus life! You earned a new life! ★','good',2800); }
+}
+/* ---- hyper boost: eat 5 words correctly, then grab the glowing word for 10 seconds of speed ---- */
+function boosted(){ return S.boostLeft>0; }
+function clearBoostMarks(){ S.grid.forEach(it=>{ if(it) it.boost=false; }); }
+function placeBoost(){
+  clearBoostMarks();
+  const t=S.mode==='hear'?target():null;
+  const c=[]; S.grid.forEach((it,i)=>{ if(it && !it.eaten && it.ok && (!t || it.of===t.word)) c.push(i); });
+  if(c.length) S.grid[c[Math.floor(Math.random()*c.length)]].boost=true;
+}
+function restartMoveTimers(){
+  if(S.holdTimer && S.held.length){ stopHoldTimer(); S.holdTimer=setInterval(stepHeld, fast()?45:100); }
+  if(S.move==='pac' && S.ptimer){ clearInterval(S.ptimer); S.ptimer=setInterval(playerStep, stepMs()); }
+  if(S.pEl) S.pEl.style.setProperty('--dur',(S.move==='pac'?stepMs()*0.8:(fast()?45:90))+'ms');
+}
+function startBoost(){
+  S.boostLeft=10000; S.boostPending=false; S.boostCount=0; clearBoostMarks();
+  restartMoveTimers(); sfx.life(); toast('⚡ HYPER BOOST! Super fast, invincible, and you zap threats! ⚡','good',3200);
+  updateBoostHud();
+}
+function fast(){ return S.boostLeft>0 || S.nitroLeft>0; }
+function endBoost(silent){
+  const was=boosted(); S.boostLeft=0;
+  updateBoostHud();
+  if(was){ restartMoveTimers(); if(!silent) toast('Boost over. Eat 5 more words for another!','info',2200); }
+}
+function resetFx(){
+  S.nitroLeft=S.shieldLeft=S.freezeLeft=S.slowLeft=S.x2Left=0; S.powerCd=0; S.armor=true; S.respawnQ=[];
+}
+function fxTick(){
+  if(!canAct()) return;
+  let ch=false;
+  if(S.boostLeft>0){ S.boostLeft-=100; if(S.boostLeft<=0) endBoost(); else updateBoostHud(); }
+  for(const k of ['nitroLeft','shieldLeft','freezeLeft','slowLeft','x2Left']){
+    if(S[k]>0){ S[k]-=100; if(S[k]<=0){ S[k]=0; ch=true; if(k==='nitroLeft') restartMoveTimers(); } }
+  }
+  if(S.powerCd>0) S.powerCd-=100;
+  for(const q of [...S.respawnQ]){
+    q.left-=100;
+    if(q.left<=0){
+      S.respawnQ=S.respawnQ.filter(x=>x!==q);
+      if(S.enemies.length<5){ const n=S.enemies.length; spawnEnemy(); if(S.enemies.length===n) S.respawnQ.push({left:1000}); }
+    }
+  }
+  updatePowerBtn();
+  if(ch){ applyFx(); updatePowerBtn(); }
+}
+function applyFx(){
+  if(S.pEl){
+    S.pEl.classList.toggle('shield',S.shieldLeft>0);
+    S.pEl.classList.toggle('nitro',S.nitroLeft>0);
+    S.pEl.classList.toggle('boost',boosted());
+  }
+  for(const e of S.enemies) if(e.el) e.el.classList.toggle('frozen',S.freezeLeft>0);
+}
+function zapEnemy(e){
+  S.enemies=S.enemies.filter(x=>x!==e);
+  if(e.el){ const el=e.el; el.classList.add('zapped'); setTimeout(()=>el.remove(),320); }
+  S.respawnQ.push({left:10000});
+  S.score+=25; checkBonus(); sfx.good();
+  toast(`💥 Zapped the ${THREATS[S.threat].name}! +25 (it is back in 10 seconds)`,'good',2000);
+}
+/* ---- each robot has its own power (button or Q key) ---- */
+function updatePowerBtn(){
+  const b=$('#powerBtn'); if(!b || !S.running) return;
+  const p=HEROES[S.hero].power; let st, cls='';
+  if(p.id==='armor'){ st=S.armor?'ARMOR ON':'ARMOR USED'; cls=S.armor?'ready':'cool'; }
+  else if(S.powerCd>0){ st= p.id==='repair' ? 'USED' : Math.ceil(S.powerCd/1000)+'s'; cls='cool'; }
+  else{ st='READY (Q)'; cls='ready'; }
+  const txt=`${p.icon} ${p.name}: ${st}`;
+  if(b.textContent!==txt) b.textContent=txt;
+  b.className='mac-btn '+cls;
+}
+function usePower(){
+  if(!canAct() || S.stun) return;
+  const p=HEROES[S.hero].power;
+  if(p.id==='armor'){ toast('🔩 Clank\'s armor works by itself. It blocks the first hit each level.','info',2400); return; }
+  if(S.powerCd>0) return;
+  let used=true;
+  switch(p.id){
+    case 'nitro': S.nitroLeft=4000; restartMoveTimers(); toast('🔥 NITRO! Extra speed!','good',1800); break;
+    case 'freeze': S.freezeLeft=5000; toast('❄️ Threats frozen for 5 seconds!','good',2000); break;
+    case 'shield': S.shieldLeft=5000; toast('🛡️ Shield up! Nothing can hurt you for 5 seconds!','good',2000); break;
+    case 'blast':{
+      const hit=S.enemies.filter(e=>Math.abs(e.r-S.pr)+Math.abs(e.c-S.pc)<=2);
+      hit.forEach(zapEnemy); if(!hit.length) toast('💥 BLAST! No threats close enough.','info',1800); break; }
+    case 'jump':{
+      const d=S.lastDir||[0,1];
+      let r=S.pr+2*d[0], c=S.pc+2*d[1];
+      if(r<0||c<0||r>=S.rows||c>=S.cols){ r=S.pr+d[0]; c=S.pc+d[1]; }
+      if(r<0||c<0||r>=S.rows||c>=S.cols){ toast('No room to jump that way!','info',1500); used=false; break; }
+      cancelTravel(); S.dir=null; S.next=null; S.pr=r; S.pc=c;
+      checkCollision(); checkMine(); toast('🦘 Rocket Jump!','good',1200); break; }
+    case 'popsafe':{ let n=0; for(let i=0;i<3;i++) if(spawnSafe()) n++; toast(n?'🟨 Safe squares popped up!':'No room for safe squares.','good',1800); break; }
+    case 'slow': S.slowLeft=8000; toast('🐌 Threats slowed for 8 seconds!','good',2000); break;
+    case 'double': S.x2Left=10000; toast('✖️2 Double points for 10 seconds!','good',2000); break;
+    case 'repair':
+      if(S.lives>=MAX_LIVES){ toast('Your lives are already full!','info',1800); used=false; }
+      else{ S.lives++; sfx.life(); toast('🔧 Repaired! +1 life','good',2000); }
+      break;
+  }
+  if(!used) return;
+  S.powerCd = p.id==='repair' ? 999999 : 20000;
+  applyFx(); updatePowerBtn(); if(S.running) render();
+}
+function updateBoostHud(){
+  const bar=$('#boostBar'); if(!bar) return;
+  bar.hidden=!boosted();
+  if(boosted()){ $('#boostSec').textContent=Math.ceil(S.boostLeft/1000); $('#boostFill').style.width=(S.boostLeft/100)+'%'; }
+  if(S.pEl) S.pEl.classList.toggle('boost',boosted());
+  const bc=$('#bc'); if(bc) bc.textContent = boosted() ? '' : (S.boostPending ? '⚡ Boost word is glowing!' : '⚡ Boost charge: '+Math.min(S.boostCount,5)+'/5');
+}
+function checkMine(){
+  if(S.invuln || S.stun || boosted() || S.shieldLeft>0) return;
+  const i=S.pr*S.cols+S.pc;
+  if(!S.mines.has(i) || isSafe(S.pr,S.pc)) return;
+  S.mines.delete(i); hurt('A mine blew up under you!');
+}
+function hurt(msg,stun){
+  if(HEROES[S.hero].power.id==='armor' && S.armor){
+    S.armor=false; S.invuln=true; setTimeout(()=>{ S.invuln=false; if(S.running) render(); },1600);
+    toast('🔩 Your armor blocked the hit!','good',2000); sfx.life(); updatePowerBtn(); return;
+  }
+  S.streak=0; S.lives--; sfx.hit();
+  toast(msg,'bad',1800);
+  S.invuln=true; setTimeout(()=>{ S.invuln=false; if(S.running) render(); },1600);
+  if(stun){ S.stun=true; if(S.pEl) S.pEl.classList.add('stunned'); setTimeout(()=>{ S.stun=false; if(S.pEl) S.pEl.classList.remove('stunned'); },1500); }
+  if(S.lives<=0){ render(); gameOver(); }
+}
+function stopTimers(){ clearInterval(S.timer); clearInterval(S.ptimer); clearInterval(S.safeTimer); cancelTravel(); holdClear(); }
+/* ---- safety zones: yellow squares the tigers cannot enter or hurt you on ---- */
+function spawnSafe(){
+  const occ=new Set(S.enemies.map(e=>e.r*S.cols+e.c));
+  const me=S.pr*S.cols+S.pc, c=[];
+  for(let i=0;i<S.grid.length;i++){
+    if((!S.grid[i] || S.grid[i].eaten) && !S.safe.has(i) && !S.mines.has(i) && !occ.has(i) && i!==me) c.push(i);   // never on a mine
+  }
+  if(!c.length) return false;
+  S.safe.set(c[Math.floor(Math.random()*c.length)], {ttl:16+Math.floor(Math.random()*5)});   // about 8-10 seconds
+  return true;
+}
+function safeTick(){
+  if(!canAct()) return;
+  let changed=false;
+  for(const [i,z] of [...S.safe]){ z.ttl--; if(z.ttl<=0){ S.safe.delete(i); changed=true; } else if(z.ttl<=4) changed=true; }
+  if(S.safe.size<2){ if(--S.safeCool<=0){ if(spawnSafe()) changed=true; S.safeCool=6; } }
+  if(changed) render();
+}
+function isSafe(r,c){ return S.safe.has(r*S.cols+c); }
+function holdStart(key,dr,dc){
+  if(!canAct()) return;
+  cancelTravel();
+  S.held=S.held.filter(h=>h.key!==key); S.held.push({key,dr,dc});
+  const now=performance.now();
+  if(now-S.lastStep>=(fast()?25:60)){ S.lastStep=now; move(dr,dc); }
+  if(!S.holdTimer) S.holdTimer=setInterval(stepHeld,fast()?45:100);
+}
+function stepHeld(){
+  const h=S.held[S.held.length-1];
+  if(!h){ stopHoldTimer(); return; }
+  if(!canAct()) return;
+  const now=performance.now(); if(now-S.lastStep<(fast()?25:60)) return;
+  S.lastStep=now; move(h.dr,h.dc);
+}
+function stopHoldTimer(){ clearInterval(S.holdTimer); S.holdTimer=null; }
+function holdStop(key){ S.held=S.held.filter(h=>h.key!==key); if(!S.held.length) stopHoldTimer(); }
+function holdClear(){ S.held=[]; stopHoldTimer(); }
+function cancelTravel(){ clearInterval(S.tTimer); S.tTimer=null; S.travel=null; }
+function travelTo(r,c){
+  if(!canAct()) return;
+  cancelTravel(); S.dir=null; S.next=null;
+  if(r===S.pr && c===S.pc) return;
+  S.travel={r,c}; S.tTimer=setInterval(travelStep, S.move==='pac'?stepMs():(fast()?40:85)); travelStep();
+}
+function travelStep(){
+  if(!canAct() || !S.travel){ cancelTravel(); return; }
+  const dr=S.travel.r-S.pr, dc=S.travel.c-S.pc;
+  if(!dr && !dc){ cancelTravel(); return; }
+  if(Math.abs(dc)>=Math.abs(dr)) move(0,Math.sign(dc)); else move(Math.sign(dr),0);
+  if(S.pr===S.travel.r && S.pc===S.travel.c) cancelTravel();   // stops on the square, no munch
+}
+function stepMs(){ const b=Math.max(105, 165-8*(S.level-1)); return fast()?Math.round(b*0.5):b; }
+function enemyCount(){ return S.gl==='off' ? 0 : Math.min(5, Math.min(4, 1+Math.floor((S.level-1)/2)) + THREATS[S.threat].extra); }
+function tickMs(){
+  const base = S.gl==='slow' ? Math.max(750,1500-70*(S.level-1)) : Math.max(480,1000-60*(S.level-1));
+  return Math.max(300, Math.round(base*THREATS[S.threat].speed));
+}
+
+const MAX_WORDS=20;
+/* Words are dealt from a shuffled deck, so every word gets a turn before any word repeats.
+   Words the child has missed are slipped back into the front half of the next deck for extra practice. */
+function drawN(key, items, n){
+  const d=S.decks[key]||(S.decks[key]=[]), out=[];
+  const last=S.lastDraw[key]||[];                  // what the previous level used: keep those at the back of the line
+  for(let guard=0; out.length<n && guard<1000; guard++){
+    if(!d.length){
+      const fresh=shuffle(items.filter(e=>!out.includes(e)));      // words already dealt this level are not in the new deck
+      d.push(...fresh.filter(e=>!last.includes(e)), ...fresh.filter(e=>last.includes(e)));
+      for(const e of items) if(e && e.word && S.missed[e.word] && !last.includes(e) && !out.includes(e)) d.splice(Math.floor(Math.random()*Math.ceil(d.length/2)),0,e);
+    }
+    const e=d.shift(); if(!out.includes(e)) out.push(e);
+  }
+  S.lastDraw[key]=out.slice();
+  return out;
+}
+function newLevel(){
+  const N=S.cols*S.rows;
+  const allSet=new Set(S.entries.map(e=>e.word.toLowerCase()));
+  let correct=[], wrongs=[];
+  S.round=null; S.rule='';
+  if(S.mode==='spot'){
+    // about 5 target words per board, each hidden among misspellings of those same words
+    const want=Math.min(S.entries.length, Math.min(7, 5+Math.floor((S.level-1)/3)));
+    const picks=drawN('words',S.entries,want);
+    correct=picks.map(e=>({text:e.word, ok:true, of:e.word}));
+    const need=N-1-correct.length;
+    wrongs=pickWrongs(picks, need, allSet);
+    if(wrongs.length<need){            // very short words: top up with misspellings of other list words
+      const have=new Set(wrongs.map(w=>w.text.toLowerCase()));
+      for(const w of pickWrongs(S.entries, need, allSet)){
+        if(wrongs.length>=need) break;
+        if(!have.has(w.text.toLowerCase())){ have.add(w.text.toLowerCase()); wrongs.push(w); }
+      }
+    }
+  }else if(S.mode==='hear'){
+    const r=drawN('words',S.entries,Math.min(4,S.entries.length));
+    correct=r.map(e=>({text:e.word, ok:true, of:e.word}));
+    wrongs=pickWrongs(r, N-1-correct.length, allSet);
+    S.round={targets:shuffle(r), idx:0};
+  }else{
+    const names=[...S.catMap.keys()]; let name;
+    do{ name=drawN('catnames',names,1)[0]; }while(names.length>1 && name===S.lastCat);
+    S.lastCat=name; S.rule=name;
+    const inCat=S.catMap.get(name);
+    const want=Math.min(inCat.length, Math.min(Math.floor((N-1)*0.6), 8+S.level));
+    correct=drawN('cat:'+name,inCat,want).map(e=>({text:e.word, ok:true, of:e.word, cat:name}));
+    const pool=shuffle(S.entries.filter(e=>e.cat!==name));
+    const need=N-1-correct.length;
+    for(let i=0;i<need && pool.length;i++){ const e=pool[i%pool.length]; wrongs.push({text:e.word, ok:false, of:e.word, cat:e.cat}); }
+  }
+  S.remaining=correct.length; S.total=Math.max(1,correct.length);
+  S.dashItems=correct.slice(); S.dashSig='';
+  let cells=shuffle(correct.concat(wrongs));
+  while(cells.length<N-1) cells.push(null);
+  if(enemyCount()>0){                     // open up a few empty squares so safety zones have somewhere to appear
+    let k=0; for(let i=0;i<cells.length && k<3;i++){ if(cells[i] && !cells[i].ok){ cells[i]=null; k++; } }
+  }
+  const pr=Math.floor(S.rows/2), pc=Math.floor(S.cols/2), start=pr*S.cols+pc;
+  cells.splice(start,0,null);
+  S.grid=cells; S.pr=pr; S.pc=pc; S.enemies=[]; S.cool=3; S.safe=new Map(); S.safeCool=3; S.invuln=false; S.locked=false;
+
+  const g=$('#grid'); g.innerHTML='';
+  g.style.gridTemplateColumns=`repeat(${S.cols},minmax(0,1fr))`;   // minmax(0,..) keeps long misspellings from stretching the board
+  S.cells=[];
+  for(let i=0;i<N;i++){
+    const d=document.createElement('div'); d.className='cell'; d.dataset.i=i;
+    const w=document.createElement('span'); w.className='w'; d.appendChild(w);
+    g.appendChild(d); S.cells.push(d);
+  }
+  stopTimers();
+  S.dir=null; S.next=null;
+  const layer=document.createElement('div'); layer.className='layer'; g.appendChild(layer); S.layer=layer;
+  S.pEl=makeActor('player'); S.pEl.style.setProperty('--dur',(S.move==='pac'?stepMs()*0.8:(fast()?45:90))+'ms');
+  if(enemyCount()>0){ S.timer=setInterval(tick, tickMs()); S.safeTimer=setInterval(safeTick, 500); }
+  if(S.move==='pac') S.ptimer=setInterval(playerStep, stepMs());
+  S.mines=new Map(); S.stun=false; resetFx(); if(S.boostPending) placeBoost();
+  updateRule();
+  render(); fitText();
+  if(S.mode==='hear') setTimeout(()=>speakTarget(),450);
+}
+
+function target(){ return S.round && S.round.targets[S.round.idx]; }
+function speakTarget(){ const t=target(); if(t) say(t.word); }
+
+function buildPrompt(){
+  const p=$('#rule');
+  if(S.mode==='spot'){
+    p.innerHTML=`<span class="rule">Words <em>spelled correctly</em></span><span class="left" id="left"></span>`;
+  }else if(S.mode==='cat'){
+    p.innerHTML=`<span class="rule" id="ruleText"></span><span class="left" id="left"></span>`;
+  }else{
+    p.innerHTML=`<button class="mac-btn" id="hearBtn" type="button">🔊 Hear the word</button>`+
+      `<button class="mac-btn small" id="sentBtn" type="button" hidden>In a sentence</button>`+
+      `<span class="shown" id="shown"></span><span class="left" id="left"></span>`;
+    $('#hearBtn').addEventListener('click',speakTarget);
+    $('#padHear').addEventListener('click',speakTarget);
+    $('#padSent').addEventListener('click',()=>{ const t=target(); if(t&&t.sentence) say(t.sentence+' ... '+t.word); else speakTarget(); });
+    $('#sentBtn').addEventListener('click',()=>{ const t=target(); if(t&&t.sentence) say(t.sentence+' ... '+t.word); });
+  }
+}
+function updateRule(){
+  if(S.mode==='cat') $('#ruleText').textContent=S.rule;
+  updatePrompt();
+}
+function livesHTML(){
+  let h=''; for(let i=0;i<Math.max(3,S.lives);i++) h+=`<span class="life${i<S.lives?'':' lost'}">${HEROES[S.hero].frames[0]}</span>`;
+  return h;
+}
+function updateDash(){
+  const box=$('#dash'); if(!box) return;
+  const sig=S.dashItems.map(i=>i.eaten?1:0).join('')+(S.dash?'o':'c')+S.mode+S.level;
+  if(sig===S.dashSig) return; S.dashSig=sig;
+  box.classList.toggle('closed',!S.dash);
+  $('#dashBtn').textContent=S.dash?'Hide':'Show words';
+  $('#dashTitle').textContent = S.mode==='cat' ? 'Words that fit the rule' : S.mode==='hear' ? 'Words in this level (listen for one)' : 'Words to find';
+  $('#dashWords').innerHTML=S.dashItems.map(it=>'<span class="dw'+(it.eaten?' done':'')+'">'+esc(it.text)+'</span>').join('');
+}
+function updatePrompt(){
+  updateDash();
+  $('#score').textContent=S.score; $('#level').textContent=S.level;
+  $('#nl').textContent = S.lives<MAX_LIVES ? `Bonus life at ${S.nextLife}` : 'Lives full!';
+  if(S.livesShown!==S.lives){ $('#lives').innerHTML=livesHTML(); S.livesShown=S.lives; }
+  $('#meter').style.setProperty('--p', Math.max(0,Math.min(1,(S.total-S.remaining)/S.total)));
+  const left=$('#left'); if(!left) return;
+  if(S.mode==='hear' && S.round){
+    const t=target();
+    left.textContent=`Word ${Math.min(S.round.idx+1,S.round.targets.length)} of ${S.round.targets.length}`;
+    $('#shown').textContent = S.showWord && t ? t.word : '';
+    $('#sentBtn').hidden = !(t && t.sentence && S.speak && speechOK);
+    $('#padHear').hidden=false; $('#padSent').hidden = $('#sentBtn').hidden;
+  }else{
+    left.textContent=`${S.remaining} left`;
+    $('#padHear').hidden=true; $('#padSent').hidden=true;
+  }
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  for(let i=0;i<S.cells.length;i++){
+    const d=S.cells[i], item=S.grid[i], r=Math.floor(i/S.cols), c=i%S.cols;
+    const has=item && !item.eaten;
+    d.classList.toggle('empty',!has);
+    d.classList.toggle('here',r===S.pr && c===S.pc);
+    const z=S.safe.get(i);
+    d.classList.toggle('safe',!!z);
+    d.classList.toggle('boostcell',!!(has && item.boost));
+    d.classList.toggle('mine',S.mines.has(i));
+    d.classList.toggle('fading',!!z && z.ttl<=4);
+    const w=d.firstChild, txt=has?item.text:'';
+    if(w.textContent!==txt) w.textContent=txt;
+  }
+  if(S.pEl){
+    const key=S.pr+','+S.pc;
+    if(S._lp!==key){ S._lp=key; S.pEl.classList.add('run'); clearTimeout(S._runT); S._runT=setTimeout(()=>{ if(S.pEl) S.pEl.classList.remove('run'); },230); }
+    placeActor(S.pEl,S.pr,S.pc);
+    S.pEl.classList.toggle('blink',S.invuln);
+    S.pEl.classList.toggle('flip',!!S.faceLeft);
+    S.pEl.classList.toggle('boost',boosted());
+  }
+  for(const e of S.enemies){
+    if(!e.el) e.el=makeActor('enemy');
+    placeActor(e.el,e.r,e.c);
+    e.el.classList.toggle('frozen',S.freezeLeft>0);
+  }
+  updatePrompt();
+  updateBoostHud();
+  fitText();
+}
+function makeActor(kind){
+  const el=document.createElement('div'); el.className='actor '+kind;
+  el.innerHTML = kind==='player'
+    ? '<div class="body"><span class="face"><span class="fr f1">'+HEROES[S.hero].frames[0]+'</span><span class="fr f2">'+HEROES[S.hero].frames[1]+'</span><span class="fr f3">'+HEROES[S.hero].frames[2]+'</span></span></div>'
+    : '<div class="body"><span class="face">'+THREATS[S.threat].svg+'</span></div>';
+  el.dataset.fresh='1';
+  if(kind==='enemy') el.style.setProperty('--dur','240ms');
+  S.layer.appendChild(el); return el;
+}
+function placeActor(el,r,c){
+  const cell=S.cells[r*S.cols+c]; if(!cell) return;
+  const sz=el.offsetWidth||58;
+  const x=cell.offsetLeft+(cell.offsetWidth-sz)/2;      // centred in the box
+  const y=cell.offsetTop+(cell.offsetHeight-sz)/2;
+  if(el.dataset.fresh){
+    el.style.transition='none'; el.style.transform=`translate(${x}px,${y}px)`;
+    void el.offsetWidth; el.style.transition=''; delete el.dataset.fresh; return;
+  }
+  el.style.transform=`translate(${x}px,${y}px)`;
+}
+function fitText(){
+  if(!S.cells.length) return;
+  const cw=S.cells[0].getBoundingClientRect().width||120;
+  let longest=5, ref=null;
+  for(const d of S.cells){ const w=d.firstChild, n=w.textContent.length; if(n>longest){ longest=n; ref=w; } }
+  let fs=Math.max(11,Math.min(30,(cw-12)/(longest*0.43)));
+  const all=S.cells.map(d=>d.firstChild);
+  all.forEach(w=>{ w.style.fontSize=fs+'px'; });
+  // safety net: shrink until the longest word fits its box, so every word shares one size
+  for(let k=0;k<16 && ref && fs>10 && ref.getBoundingClientRect().width>cw-10;k++){
+    fs-=1.5; all.forEach(w=>{ w.style.fontSize=fs+'px'; });
+  }
+}
+$('#powerBtn').addEventListener('click',()=>usePower());
+$('#dashBtn').addEventListener('click',()=>{ S.dash=!S.dash; S.dashSig=''; updateDash(); save(); });
+window.addEventListener('resize',()=>requestAnimationFrame(()=>{ if(S.cells.length) render(); }));
+function flash(i,cls){ const d=S.cells[i]; if(!d) return; d.classList.remove('good','bad'); void d.offsetWidth; d.classList.add(cls); }
+
+/* ---------- actions ---------- */
+function canAct(){ return S.running && !S.paused && !S.locked; }
+function move(dr,dc){
+  if(!canAct() || S.stun) return;
+  const r=S.pr+dr, c=S.pc+dc;
+  if(r<0||c<0||r>=S.rows||c>=S.cols) return;
+  if(dc<0) S.faceLeft=true; else if(dc>0) S.faceLeft=false;
+  S.lastDir=[dr,dc]; S.pr=r; S.pc=c; checkCollision(); checkMine(); if(S.running) render();
+}
+function steer(dr,dc){
+  if(!canAct()) return;
+  cancelTravel();
+  if(S.move==='step'){ move(dr,dc); return; }
+  S.next=[dr,dc];
+  if(!S.dir) playerStep();
+}
+function playerStep(){
+  if(!canAct() || S.stun) return;
+  const tryDir=d=>{ if(!d) return null; const r=S.pr+d[0], c=S.pc+d[1]; return (r>=0&&c>=0&&r<S.rows&&c<S.cols)?[r,c]:null; };
+  let n=tryDir(S.next);
+  if(n){ S.dir=S.next; } else { n=tryDir(S.dir); }
+  if(!n){ S.dir=null; return; }
+  if(S.dir[1]<0) S.faceLeft=true; else if(S.dir[1]>0) S.faceLeft=false;
+  S.lastDir=S.dir.slice(); S.pr=n[0]; S.pc=n[1]; checkCollision(); checkMine(); if(S.running) render();
+}
+function chompAnim(){
+  const p=S.pEl; if(!p) return;
+  p.classList.remove('chomp'); void p.offsetWidth; p.classList.add('chomp');
+  clearTimeout(S._chT); S._chT=setTimeout(()=>p.classList.remove('chomp'),280);
+}
+function munch(){
+  if(!canAct() || S.stun) return;
+  cancelTravel(); S.dir=null; S.next=null;
+  chompAnim();
+  const i=S.pr*S.cols+S.pc, cell=S.grid[i];
+  if(!cell || cell.eaten) return;
+  const t=target();
+  const right = S.mode==='hear' ? (cell.ok && t && cell.of===t.word) : cell.ok;
+  const wasBoost=!!cell.boost; cell.boost=false;
+  cell.eaten=true;
+  if(right){
+    S.streak++; S.score += (10 + Math.min(S.streak,5)*2) * (S.x2Left>0?2:1);
+    sfx.good(); flash(i,'good');
+    toast(`✓ ${cell.text}`, 'good', 1500);
+    checkBonus();
+    let place=false;
+    if(wasBoost) startBoost();
+    else{
+      S.boostCount++;
+      const fresh = !S.boostPending && !boosted() && S.boostCount>=5;
+      if(fresh){ S.boostPending=true; toast('⚡ Boost ready! Eat the glowing word! ⚡','good',2600); }
+      place = S.boostPending && (fresh || S.mode==='hear');
+    }
+    S.remaining--;
+    if(S.mode==='hear'){
+      S.round.idx++; if(place) placeBoost();
+      if(S.round.idx>=S.round.targets.length){ render(); return levelComplete(); }
+      render(); setTimeout(speakTarget,500); return;
+    }
+    if(place) placeBoost();
+    render();
+    if(S.remaining<=0) levelComplete();
+  }else{
+    S.streak=0; sfx.bad(); flash(i,'bad');
+    const key = S.mode==='hear' && t ? t.word : cell.of;
+    S.missed[key]=(S.missed[key]||0)+1;
+    if(S.mode==='cat') toast(`✗ “${cell.text}” belongs in: ${cell.cat}`,'bad',3600);
+    else if(S.mode==='hear' && cell.ok) toast(`That is the spelling of “${cell.of}”. Listen again!`,'bad',3200);
+    else if(S.mode==='hear' && t) toast(`✗ “${cell.text}” is not right. The word is spelled: ${t.word}`,'bad',3600);
+    else toast(`✗ “${cell.text}” should be spelled: ${cell.of}`,'bad',3600);
+    S.lives--;
+    render();
+    if(S.lives<=0) return gameOver();
+    if(S.mode==='hear') setTimeout(speakTarget,1200);
+  }
+}
+
+/* ---------- enemies ---------- */
+function spawnEnemy(){
+  const c=[];
+  for(let r=0;r<S.rows;r++) for(let k=0;k<S.cols;k++){
+    const edge=(r===0||k===0||r===S.rows-1||k===S.cols-1);
+    if(edge && !isSafe(r,k) && Math.abs(r-S.pr)+Math.abs(k-S.pc)>=4) c.push([r,k]);
+  }
+  if(!c.length) return;
+  const [r,k]=c[Math.floor(Math.random()*c.length)];
+  S.enemies.push({r,c:k,n:0});
+}
+function stepEnemy(e){
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dr,dc])=>({r:e.r+dr,c:e.c+dc}))
+    .filter(o=>o.r>=0&&o.c>=0&&o.r<S.rows&&o.c<S.cols&&!isSafe(o.r,o.c));
+  if(!opts.length) return;
+  let pick;
+  const T=THREATS[S.threat]; let chase=T.chase;
+  if(T.near) chase = (Math.abs(e.r-S.pr)+Math.abs(e.c-S.pc))<=3 ? 0.92 : 0.08;     // ambusher: hunts only when you are close
+  if(Math.random()<chase){
+    const d=o=>Math.abs(o.r-S.pr)+Math.abs(o.c-S.pc);
+    const best=Math.min(...opts.map(d));
+    const bests=opts.filter(o=>d(o)===best);
+    pick=bests[Math.floor(Math.random()*bests.length)];
+  }else pick=opts[Math.floor(Math.random()*opts.length)];
+  e.r=pick.r; e.c=pick.c;
+}
+function randomFreeCell(minDist){
+  const c=[];
+  for(let r=0;r<S.rows;r++) for(let k=0;k<S.cols;k++){
+    if(!isSafe(r,k) && Math.abs(r-S.pr)+Math.abs(k-S.pc)>=minDist && !S.enemies.some(x=>x.r===r&&x.c===k)) c.push([r,k]);
+  }
+  return c.length ? c[Math.floor(Math.random()*c.length)] : null;
+}
+function abilityStep(e){
+  const T=THREATS[S.threat]; e.n=(e.n||0)+1;
+  if(T.ability==='teleport' && e.n>=5){
+    e.n=0; const p=randomFreeCell(3);
+    if(p){ e.r=p[0]; e.c=p[1]; if(e.el){ e.el.classList.remove('warp'); void e.el.offsetWidth; e.el.classList.add('warp'); } }
+  }
+  if(T.ability==='mines' && e.n>=3){
+    e.n=0; const i=e.r*S.cols+e.c;
+    if(S.mines.size<3 && !S.mines.has(i) && !isSafe(e.r,e.c) && !(e.r===S.pr&&e.c===S.pc)) S.mines.set(i,{ttl:14});
+  }
+  if(T.ability==='split' && e.n>=9 && S.enemies.length<Math.min(5,enemyCount()+2)){
+    e.n=0;
+    const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([dr,dc])=>[e.r+dr,e.c+dc]).filter(([r,c])=>r>=0&&c>=0&&r<S.rows&&c<S.cols&&!isSafe(r,c)&&!(r===S.pr&&c===S.pc));
+    if(o.length){ const p=o[Math.floor(Math.random()*o.length)]; S.enemies.push({r:p[0],c:p[1],n:0}); toast('The Splitter Bot split in two!','info',1500); }
+  }
+}
+function tick(){
+  if(!canAct()) return;
+  if(S.enemies.length+S.respawnQ.length<enemyCount()){ if(--S.cool<=0){ spawnEnemy(); S.cool=3; } }
+  const T=THREATS[S.threat];
+  if(S.freezeLeft>0 || (S.slowLeft>0 && (S.slowFlip=!S.slowFlip))){
+    for(const [i,m] of [...S.mines]){ if(--m.ttl<=0) S.mines.delete(i); }
+    applyFx(); if(S.running) render(); return;
+  }
+  for(const e of [...S.enemies]){
+    if(!S.running) break;
+    if(!S.enemies.includes(e)) continue;
+    stepEnemy(e); checkCollision();
+    if(T.ability==='dash' && S.running && S.enemies.includes(e)){ stepEnemy(e); checkCollision(); }
+    if(S.running && S.enemies.includes(e)) abilityStep(e);
+  }
+  for(const [i,m] of [...S.mines]){ if(--m.ttl<=0 || S.safe.has(i)) S.mines.delete(i); }
+  checkMine(); checkCollision();
+  if(S.running) render();
+}
+function checkCollision(){
+  const e=S.enemies.find(x=>x.r===S.pr&&x.c===S.pc);
+  if(!e) return;
+  if(boosted()){ zapEnemy(e); return; }          // hyper boost: invincible, and touching a threat destroys it
+  if(S.invuln || isSafe(S.pr,S.pc) || S.shieldLeft>0 || S.freezeLeft>0) return;
+  S.enemies=S.enemies.filter(x=>x!==e); if(e.el) e.el.remove(); S.cool=3;
+  hurt(`Ouch! The ${THREATS[S.threat].name} got you!`, THREATS[S.threat].ability==='stun');
+}
+
+/* ---------- level / end ---------- */
+function levelComplete(){
+  S.locked=true; stopTimers();
+  S.score+=50; sfx.win();
+  toast(`Level ${S.level} complete! +50`,'good',1800);
+  checkBonus();
+  updatePrompt();
+  setTimeout(()=>{ if(!S.running) return; S.level++; newLevel(); },1800);
+}
+function gameOver(){
+  S.running=false; S.locked=true; stopTimers();
+  try{ if(speechOK) speechSynthesis.cancel(); }catch(e){}
+  sfx.over();
+  const isBest=S.score>S.hi; if(isBest){ S.hi=S.score; save(); }
+  const missed=Object.keys(S.missed).sort((a,b)=>S.missed[b]-S.missed[a]);
+  const btns=[{label:'Play again',cls:'def',fn:()=>startGame()},{label:'Edit words',fn:backToSetup}];
+  if(missed.length){
+    btns.unshift({label:'Practice missed words',fn:()=>{
+      const set=new Set(missed); startGame(S.entries.filter(e=>set.has(e.word)));
+    }});
+  }
+  showOverlay('Game Over',
+    `<div>Score <b>${S.score}</b> · Level ${S.level}${isBest?' · New best score!':''}</div>`+
+    (missed.length ? `<div class="practice">Words to practice:<br><b>${missed.map(esc).join(', ')}</b></div>`
+                   : `<div class="practice">No mistakes. Great job!</div>`), btns);
+}
+function backToSetup(){
+  S.running=false; stopTimers();
+  try{ if(speechOK) speechSynthesis.cancel(); }catch(e){}
+  hideOverlay(); $('#game').hidden=true; $('#setup').hidden=false; updateCount();
+}
+function pause(on,reason){
+  if(!S.running) return;
+  if(on){
+    S.paused=true; holdClear();
+    if(reason==='menu'){
+      showOverlay('Edit words?','Leave this game and go back to your word list?',[
+        {label:'Keep playing',cls:'def',fn:()=>pause(false)},{label:'Edit words',fn:backToSetup}]);
+    }else{
+      showOverlay('Time Out','Take a breather!',[
+        {label:'Resume',cls:'def',fn:()=>pause(false)},{label:'Edit words',fn:backToSetup}]);
+    }
+  }else{ S.paused=false; hideOverlay(); }
+}
+$('#pauseBtn').addEventListener('click',()=>pause(!S.paused));
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && S.running && !S.paused && !S.locked) pause(true); });
+
+/* ---------- input ---------- */
+document.addEventListener('keyup',e=>{ const k=e.key; holdStop(k.length===1?k.toLowerCase():k); });
+window.addEventListener('blur',holdClear);
+document.addEventListener('keydown',e=>{
+  if(!S.running || $('#game').hidden) return;
+  const tag=(e.target&&e.target.tagName)||'';
+  if(/TEXTAREA|SELECT|INPUT/.test(tag)) return;
+  const k=e.key;
+  if(k==='p'||k==='P'||k==='Escape'){ e.preventDefault(); pause(!S.paused); return; }
+  if(!$('#overlay').hidden) return;
+  const dirs={ArrowUp:[-1,0],w:[-1,0],W:[-1,0],ArrowDown:[1,0],s:[1,0],S:[1,0],ArrowLeft:[0,-1],a:[0,-1],A:[0,-1],ArrowRight:[0,1],d:[0,1],D:[0,1]};
+  if(dirs[k]){
+    e.preventDefault(); if(e.repeat) return;
+    const id=k.length===1?k.toLowerCase():k;
+    if(S.move==='step') holdStart(id,dirs[k][0],dirs[k][1]); else steer(dirs[k][0],dirs[k][1]);
+  }
+  else if(k===' '||k==='Enter'){ e.preventDefault(); munch(); }
+  else if(k==='q'||k==='Q'){ e.preventDefault(); usePower(); }
+});
+$('#grid').addEventListener('click',e=>{
+  const d=e.target.closest('.cell'); if(!d||!canAct()) return;
+  const i=+d.dataset.i, r=Math.floor(i/S.cols), c=i%S.cols, now=performance.now();
+  const onIt=(r===S.pr && c===S.pc);
+  const second=(S.lastTap.i===i && now-S.lastTap.t<450);
+  if(onIt && second){ S.lastTap={i:-1,t:0}; munch(); return; }     // double-click: eat the word he is on
+  S.lastTap={i,t:now};
+  if(onIt) return;
+  cancelTravel(); S.dir=null; S.next=null;                          // one click = one square toward the one you clicked
+  const dr=r-S.pr, dc=c-S.pc;
+  if(Math.abs(dc)>=Math.abs(dr)) move(0,Math.sign(dc)); else move(Math.sign(dr),0);
+});
+$('#dpad').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button'); if(!b) return; e.preventDefault();
+  if(b.id==='munchBtn') return munch();
+  const m={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]}[b.dataset.d];
+  if(m){ if(S.move==='step') holdStart('pad-'+b.dataset.d,m[0],m[1]); else steer(m[0],m[1]); }
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{
+  S.held.filter(h=>h.key.startsWith('pad-')).forEach(h=>holdStop(h.key));
+}));
+
+/* ---------- init ---------- */
+loadSettings();
+})();
+</script>
+</body>
+</html>
